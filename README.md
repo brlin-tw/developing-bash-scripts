@@ -1,93 +1,137 @@
+---
+name: developing-bash-scripts
+description: Provide guidelines on how to develop bash shell scripts that are compliant with project standards.  Should be used when generating, modifying, or reviewing bash scripts.
+---
+
 # The developing-bash-scripts agent skill
 
+Provide guidelines on how to develop bash shell scripts that are compliant with project standards.  It should be used when generating, modifying, or reviewing bash scripts.
 
+## Bash coding style
 
-## Getting started
+The following coding style guidelines should be followed when writing Bash scripts:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### Shebang
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Use `#!/usr/bin/env bash` as the shebang line for portability across different environments.
 
-## Add your files
+### Parameter naming
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+* Use lowercase letters and underscores for variable names (e.g., `my_variable`) to enhance readability.
+* Only use uppercase letters for variables whose values are sourced from the environment.
 
+### Parameter expansion
+
+Use `${var}` instead of `$var` for variable references to improve readability and avoid ambiguity.
+
+This also applies to positional parameters, e.g., use `${1}` instead of `$1`.
+
+### Message reporting
+
+* If the program's output is intended to be used as input for other programs, avoid implementing non-error messages at all.
+* Use `printf` instead of `echo` for formatted output.
+* Prepend log level tags in the following format(except for help text):
+    + `Info:`
+    + `Warning:`
+    + `Error:`
+    + `FATAL:`
+    + `DEBUG:`
+
+### Linting
+
+Use ShellCheck for linting.
+
+### Defensive interpreter behavior
+
+The following shell options should be set at the beginning of each script to ensure robust error handling:
+
+```bash
+set -o errexit   # Exit on most errors (see the manual)
+set -o nounset   # Disallow expansion of unset variables
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/brlin/developing-bash-scripts.git
-git branch -M main
-git push -uf origin main
+
+Do not set `pipefail`.
+
+If the script contains functions, also include:
+
+```bash
+set -o errtrace  # Ensure the error trap is inherited
 ```
 
-## Integrate with your tools
+### Conditional constructs
 
-* [Set up project integrations](https://gitlab.com/brlin/developing-bash-scripts/-/settings/integrations)
+* When using `if...else` constructs, always check the incorrect condition first.  For example:
 
-## Collaborate with your team
+    ```bash
+    if ! is_port_valid "${user_input}"; then
+        printf \
+            'Error: Invalid port number, please try again.\n' \
+            1>&2
+        return 1
+    else
+        # Do something when the condition is expected
+    fi
+    ```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+* Use the `test` shell built-in for conditional expressions.  For example, use `if test -f "file"` instead of `if [[ -f "file" ]]`.
 
-## Test and Deploy
+  The only exception is when using regex matching, which requires `[[ ... ]]`.  When doing so always define a regex_pattern variable instead of embedding the regex directly in the conditional expression.
 
-Use the built-in continuous integration in GitLab.
+### Pattern matching
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+* Use the `[[ ... ]]` construct for validating user inputs when applicable.
 
-***
+  Store the regex pattern in a `regex_` prefix variable instead of embedding it in the conditional expression.  For example:
 
-# Editing this README
+   ```bash
+    local regex_digits='^[[:digit:]]+$'
+    if [[ "${user_input}" =~ ${regex_digits} ]]; then
+        # Do something when the input is a number
+    fi
+    ```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### Passing data to subprocesses
 
-## Suggestions for a good README
+* Using the Here Strings syntax (`<<<`) is preferred when passing small amounts of data to subprocesses.  For example:
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+    ```bash
+    grep 'pattern' <<< "${data_variable}"
+    ```
 
-## Name
-Choose a self-explaining name for your project.
+### Functions
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+* Use `function_name(){ ... }` syntax for defining functions. Do not use the `function` keyword.
+* Always use `local` for function-local variables.
+* Do not use global variables inside functions. Instead, pass them as arguments.
+* Use the following pattern to retrieve function arguments:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+    ```bash
+    local var="${1}"; shift
+    ```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+  Always use `${1}` parameter expansion and append `shift` command even when the function only has one parameter. This allows cleaner diffs when adding or removing arguments.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+* Validate input parameters at the beginning of functions
+* Always use `return` to return an exit status from functions.  Only use the `exit` builtin in the `init`/`main` function as it is the main logic of the script.
+* Place all non `init`/`main` functions _after_ the `init`/`main` function in the script. This allows script readers to access the main script logic easily.
+* Use imperative tense for function names.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Error Handling
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+* Always check the exit status of commands and handle errors appropriately, don't rely solely on the ERR trap.
+* Do not use AND/OR lists syntax.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Script template
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+[The template script](template.sh) script should be used for creation of new scripts.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+For the following placeholders in the template:
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+* `_copyright_holder_name_`
+* `_copyright_holder_contact_`
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+use the `user.name` and `user.email` from git config respectively.
 
-## License
-For open source projects, say how it is licensed.
+## Licensing of this agent skill
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Unless otherwise noted([comment headers](https://reuse.software/spec-3.3/#comment-headers)/[REUSE.toml](https://reuse.software/spec-3.3/#reusetoml)), this agent skill is licensed under [the 4.0 International version of the Creative Commons Attribution-ShareAlike License](https://creativecommons.org/licenses/by-sa/4.0/), or any of its more recent versions of your preference.
