@@ -11,9 +11,22 @@ Provide guidelines on how to develop bash shell scripts that are compliant with 
 
 The following coding style guidelines should be followed when writing Bash scripts:
 
-### Shebang
+### Shebang and file header
 
-Use `#!/usr/bin/env bash` as the shebang line for portability across different environments.
+* Use `#!/usr/bin/env bash` as the shebang line for portability across different environments.
+* Use the following file header format for all scripts:
+
+    ```bash
+    #!/usr/bin/env bash
+    # One line description of the script's purpose
+    #
+    # Copyright <year> <copyright holder name> <copyright holder contact>
+    # _SPDX License Identifier Tag_: _SPDX license identifier_
+    ```
+
+  Replace `<year>`, `<copyright holder name>`, `<copyright holder contact>`, and `<SPDX license identifier>` with the appropriate values derived from the project's Git author information and license.  If not sure, consult the human for the correct values.
+
+  Human may insert additional comment sections between the description and the copyright/license information which should be kept intact.  The copyright/license information should always be the last comment in the file header.
 
 ### Parameter naming
 
