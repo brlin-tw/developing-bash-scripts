@@ -86,7 +86,7 @@ set -o errtrace  # Ensure the error trap is inherited
     fi
     ```
 
-* Use the `test` shell built-in for conditional expressions.  For example, use `if test -f "file"` instead of `if [[ -f "file" ]]`.
+* Use the `test` shell built-in for conditional expressions.  For example, use `if test -f "file"` instead of `if [ -f "file" ]` or  `if [[ -f "file" ]]`.
 
   The only exception is when using regex matching, which requires `[[ ... ]]`.  When doing so always define a regex_pattern variable instead of embedding the regex directly in the conditional expression.
 
