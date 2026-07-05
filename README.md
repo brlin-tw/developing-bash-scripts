@@ -86,9 +86,15 @@ set -o errtrace  # Ensure the error trap is inherited
     fi
     ```
 
-* Use the `test` shell built-in for conditional expressions.  For example, use `if test -f "file"` instead of `if [ -f "file" ]` or  `if [[ -f "file" ]]`.
+* ALWAYS use the `test` shell built-in for conditional expressions.  For example:
+    + DO NOT use `if [ -f "file" ]`, use `if test -f "file"` instead.
+    + DO NOT use `if [[ -f "file" ]]`, use `if test -f "file"` instead.  Disregard whatever your conception of how modern the `[[ ... ]]` construct is.
 
-  The only exception is when using regex matching, which requires `[[ ... ]]`.  When doing so always define a regex_pattern variable instead of embedding the regex directly in the conditional expression.
+  The only exception of using the `[[ ... ]]` construct is when matching regular expressions.  When doing so always define a variable with the `regex_` prefix for holding the regex pattern instead of embedding the regex directly in the conditional expression.
+
+### REPEAT: DO NOT use `[[ ... ]]` for conditional expressions.  Use `test` instead
+
+Apparently some of you unable to discourage yourselves from using the `[[ ... ]]` construct well enough so here's the reminder.
 
 ### Pattern matching
 
