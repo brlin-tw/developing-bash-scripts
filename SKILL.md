@@ -56,20 +56,30 @@ Use ShellCheck for linting.
 
 ### Defensive interpreter behavior
 
-The following shell options should be set at the beginning of each script to ensure robust error handling:
+The following shell options should be set at the beginning of the script(aside from the file header and the environment variable assignments) to ensure robust error handling:
 
 ```bash
-set -o errexit   # Exit on most errors (see the manual)
-set -o nounset   # Disallow expansion of unset variables
+set_opts=(
+    # Exit on most errors (see the manual)
+    errexit
+
+    # Disallow expansion of unset variables
+    nounset
+)
+for opt in "${set_opts[@]}"; do
+    if ! set -o "${opt}"; then
+        printf \
+            'Error: Failed to set defensive interpreter behavior "%s".\n' \
+            "${opt}" \
+            1>&2
+        exit 1
+    fi
+done
 ```
 
 Do not set `pipefail`.
 
-If the script contains functions, also include:
-
-```bash
-set -o errtrace  # Ensure the error trap is inherited
-```
+If the script contains function calls, also include the `errtrace` option.
 
 ### Conditional constructs
 
