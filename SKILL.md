@@ -31,7 +31,7 @@ The following coding style guidelines should be followed when writing Bash scrip
 ### Parameter naming
 
 * Use lowercase letters and underscores for variable names (e.g., `my_variable`) to enhance readability.
-* Only use uppercase letters for variables whose values are sourced from the environment.
+* Only use uppercase letters for variables whose values are sourced from the environment.  The assignment of these variable should be done at the beginning of the script, right after the file header.
 
 ### Parameter expansion
 
